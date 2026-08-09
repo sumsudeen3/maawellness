@@ -26,10 +26,36 @@ function ZoomableImage({
   priority: boolean;
   onZoomChange: (zoomed: boolean) => void;
 }) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
+  // Natural size, once known, lets the container shrink-wrap the actual
+  // rendered photo (computed in px below) instead of the full letterboxed
+  // box — that's what makes "tap outside the image" a real, reachable zone.
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const pinch = useRef<{ startDist: number; startScale: number } | null>(null);
   const lastTap = useRef(0);
+
+  // CSS aspect-ratio alone won't shrink-fit a plain div against both
+  // max-width and max-height (that's an object-fit trick, only for replaced
+  // elements) — so compute the contain-fit box size directly.
+  useEffect(() => {
+    const wrapper = wrapperRef.current;
+    if (!natural || !wrapper) return;
+
+    const compute = () => {
+      const { clientWidth: maxW, clientHeight: maxH } = wrapper;
+      if (!maxW || !maxH) return;
+      const fit = Math.min(maxW / natural.w, maxH / natural.h);
+      setBox({ w: natural.w * fit, h: natural.h * fit });
+    };
+
+    compute();
+    const observer = new ResizeObserver(compute);
+    observer.observe(wrapper);
+    return () => observer.disconnect();
+  }, [natural]);
 
   const applyScale = (next: number) => {
     const clamped = Math.min(MAX_SCALE, Math.max(1, next));
@@ -67,35 +93,46 @@ function ZoomableImage({
   };
 
   return (
-    <div
-      ref={containerRef}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onDoubleClick={toggleZoom}
-      onClick={(e) => e.stopPropagation()}
-      className="relative h-full w-full touch-none overflow-hidden"
-    >
-      <motion.div
-        drag={scale > 1.02}
-        dragConstraints={containerRef}
-        dragElastic={0.1}
-        dragMomentum={false}
-        animate={{ scale }}
-        transition={{ duration: 0.15 }}
-        className="relative h-full w-full"
-        style={{ cursor: scale > 1.02 ? "grab" : "zoom-in" }}
+    // Fills the slide; a tap anywhere in here that isn't on the sized photo
+    // box below falls through to the slide's own onClick (closes).
+    <div ref={wrapperRef} className="flex h-full w-full items-center justify-center">
+      <div
+        ref={containerRef}
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onDoubleClick={toggleZoom}
+        onClick={(e) => e.stopPropagation()}
+        style={box ? { width: box.w, height: box.h } : { width: 0, height: 0 }}
+        className={`relative overflow-hidden ${
+          scale > 1.02 ? "touch-none" : "touch-pan-x"
+        }`}
       >
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          sizes="92vw"
-          className="pointer-events-none rounded-2xl object-contain"
-          draggable={false}
-          priority={priority}
-        />
-      </motion.div>
+        <motion.div
+          drag={scale > 1.02}
+          dragConstraints={containerRef}
+          dragElastic={0.1}
+          dragMomentum={false}
+          animate={{ scale }}
+          transition={{ duration: 0.15 }}
+          className="relative h-full w-full"
+          style={{ cursor: scale > 1.02 ? "grab" : "zoom-in" }}
+        >
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            sizes="92vw"
+            className="pointer-events-none rounded-2xl object-contain"
+            draggable={false}
+            priority={priority}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              setNatural({ w: img.naturalWidth, h: img.naturalHeight });
+            }}
+          />
+        </motion.div>
+      </div>
     </div>
   );
 }
