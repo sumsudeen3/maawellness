@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+/* ============================================================
+   DESIGN TOKENS — extracted from https://www.maawellness.in
+   Source of truth: Elementor CSS (post-27795.css), theme assets.
+   - #FF1616  brand red      (headings, icon fills, borders)
+   - #FFF4F2 / #FFEFEF / #FFE8E8  red tint scale (section washes)
+   - #5E5E5E  body copy
+   - #F7F7F7  light surface
+   - Mulish   brand typeface (loaded via next/font in layout.tsx)
+   Tokens below marked "derived" are tasteful extensions of the
+   live palette, not values found verbatim on the site.
+   ============================================================ */
+
+@theme {
+  /* Brand.
+     #ff1616 is the live brand red. It only reaches 3.9:1 against white and
+     3.8:1 against cream, so it is kept for icons, borders and text on dark —
+     the two derived shades below carry it where WCAG AA applies. */
+  --color-brand: #ff1616;
+  --color-brand-cta: #e60f0f; /* derived — filled buttons, 4.7:1 with white */
+  --color-brand-hover: #cf0d0d; /* derived */
+  --color-brand-text: #be0f0f; /* derived — brand-red text on light, 6.2:1 */
+  --color-brand-deep: #8f0f0f; /* derived — TODO: confirm against brand */
+  --color-brand-ink: #2b0808; /* derived, dark maroon for inverse sections */
+
+  /* Red tint scale (from live site) */
+  --color-tint-50: #fff8f6;
+  --color-tint-100: #fff4f2;
+  --color-tint-200: #ffefef;
+  --color-tint-300: #ffe8e8;
+
+  /* Neutrals */
+  --color-ink: #1f2124;
+  --color-body: #5e5e5e;
+  --color-surface: #f7f7f7;
+  --color-cream: #fffaf8; /* derived warm page base */
+  --color-hairline: #ece6e4; /* derived */
+
+  /* Utility */
+  --color-whatsapp: #25d366;
+  --color-whatsapp-deep: #128c3e; /* icon-on-white variant that clears 3:1 */
+  /* Award/certification accent. The live site pairs gold with its award
+     imagery; this shade is tuned to sit on the dark maroon (5.7:1). */
+  --color-gold: #d3a24c;
+
+  /* Type */
+  --font-sans: var(--font-mulish), var(--font-tamil), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display: var(--font-mulish), var(--font-tamil), ui-sans-serif,
+    system-ui, sans-serif;
+
+  /* Motion */
+  --ease-brand: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Sticky-bar offset consumed by scroll padding + last section */
+  --sticky-bar-h: 4.5rem;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* keep anchor targets clear of the sticky header */
+    scroll-padding-top: 2rem;
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  /* Tamil script sits on a taller x-height — give it room to breathe */
+  :lang(ta) {
+    line-height: 1.75;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  /* Editorial section rhythm */
+  .section-y {
+    padding-block: clamp(4rem, 10vw, 7.5rem);
+  }
+
+  .container-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 2.5rem);
+  }
+
+  .container-narrow {
+    width: 100%;
+    max-width: 46rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 2.5rem);
+  }
+
+  /* Kicker / eyebrow label */
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-brand-text);
+  }
+
+  /* On the dark maroon sections the full-strength brand red clears AA (4.7:1)
+     and reads far better than the darkened text shade. */
+  .eyebrow-on-dark {
+    color: var(--color-brand);
+  }
+
+  .h-display {
+    font-size: clamp(2rem, 6.2vw, 3.75rem);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  /* The hero hook is a full sentence of Tanglish — it needs a smaller floor
+     than .h-display or it swallows the whole mobile viewport. */
+  .h-hero {
+    font-size: clamp(1.5rem, 4.6vw, 3.25rem);
+    line-height: 1.28;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .h-section {
+    font-size: clamp(1.75rem, 4.6vw, 2.75rem);
+    line-height: 1.15;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .h-card {
+    font-size: clamp(1.125rem, 2.4vw, 1.375rem);
+    line-height: 1.3;
+    font-weight: 700;
+  }
+
+  .lede {
+    font-size: clamp(1.0625rem, 2.1vw, 1.1875rem);
+    line-height: 1.75;
+  }
+
+  /* Subtle film grain — adds depth without an image request */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  }
+
+  /* Neon halo on the primary CTA. The resting shadow lives on the element
+     itself, so when reduced-motion freezes the animation the glow remains. */
+  .cta-neon {
+    box-shadow:
+      0 10px 30px -10px rgba(255, 22, 22, 0.65),
+      0 0 20px rgba(255, 22, 22, 0.4),
+      0 0 44px rgba(255, 22, 22, 0.22);
+    animation: cta-neon-pulse 2.8s ease-in-out infinite;
+  }
+
+  /* Pause the pulse on interaction so it never fights a deliberate hover. */
+  .cta-neon:hover,
+  .cta-neon:focus-visible {
+    animation-play-state: paused;
+    box-shadow:
+      0 16px 40px -10px rgba(255, 22, 22, 0.8),
+      0 0 30px rgba(255, 22, 22, 0.65),
+      0 0 72px rgba(255, 22, 22, 0.4);
+  }
+
+  @keyframes cta-neon-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 10px 30px -10px rgba(255, 22, 22, 0.6),
+        0 0 18px rgba(255, 22, 22, 0.35),
+        0 0 40px rgba(255, 22, 22, 0.18);
+    }
+    50% {
+      box-shadow:
+        0 12px 34px -8px rgba(255, 22, 22, 0.8),
+        0 0 30px rgba(255, 22, 22, 0.62),
+        0 0 68px rgba(255, 22, 22, 0.36);
+    }
+  }
+
+  .hide-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Accessibility: kill non-essential motion when the user asks for it */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
