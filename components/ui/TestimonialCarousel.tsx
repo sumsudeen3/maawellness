@@ -1,51 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Lightbox } from "./Lightbox";
 
 export type Testimonial = { src: string; alt: string };
 
 export function TestimonialCarousel({ items }: { items: Testimonial[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const closeIndexRef = useRef(0);
   const trackRef = useRef<HTMLUListElement>(null);
   const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const reduced = useReducedMotion();
 
-  const close = useCallback(() => {
-    setOpenIndex((current) => {
-      if (current !== null) triggerRefs.current[current]?.focus();
-      return null;
-    });
-  }, []);
-
-  const step = useCallback(
-    (delta: number) =>
-      setOpenIndex((current) =>
-        current === null
-          ? current
-          : (current + delta + items.length) % items.length
-      ),
-    [items.length]
-  );
+  const close = () => {
+    triggerRefs.current[closeIndexRef.current]?.focus();
+    setOpenIndex(null);
+  };
 
   useEffect(() => {
     if (openIndex === null) return;
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-      if (e.key === "ArrowRight") step(1);
-      if (e.key === "ArrowLeft") step(-1);
-    };
-    document.addEventListener("keydown", onKey);
-
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = overflow;
     };
-  }, [openIndex, close, step]);
+  }, [openIndex]);
 
   const scrollBy = (dir: 1 | -1) => {
     const track = trackRef.current;
@@ -71,7 +52,10 @@ export function TestimonialCarousel({ items }: { items: Testimonial[] }) {
                   triggerRefs.current[i] = el;
                 }}
                 type="button"
-                onClick={() => setOpenIndex(i)}
+                onClick={() => {
+                  closeIndexRef.current = i;
+                  setOpenIndex(i);
+                }}
                 aria-label={`${item.alt} — tap to enlarge`}
                 className="group relative block h-[320px] w-full overflow-hidden rounded-2xl
                            border border-hairline bg-white shadow-[0_12px_34px_-22px_rgba(31,33,36,0.5)]
@@ -124,45 +108,19 @@ export function TestimonialCarousel({ items }: { items: Testimonial[] }) {
       <AnimatePresence>
         {openIndex !== null && (
           <motion.div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Customer testimonial"
             initial={reduced ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduced ? undefined : { opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            onClick={close}
-            className="fixed inset-0 z-[60] grid place-items-center bg-ink/90 p-4 backdrop-blur-sm"
+            transition={{ duration: 0.2 }}
           >
-            <button
-              type="button"
-              onClick={close}
-              aria-label="Close"
-              className="absolute right-4 top-4 grid size-12 place-items-center rounded-full
-                         bg-white/10 text-white transition-colors hover:bg-white/20"
-            >
-              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-
-            <motion.div
-              initial={reduced ? false : { scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={reduced ? undefined : { scale: 0.96, opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative h-[85vh] w-[92vw] max-w-lg"
-            >
-              <Image
-                src={items[openIndex].src}
-                alt={items[openIndex].alt}
-                fill
-                sizes="92vw"
-                className="rounded-2xl object-contain"
-                priority
-              />
-            </motion.div>
+            <Lightbox
+              items={items}
+              initialIndex={openIndex}
+              onClose={close}
+              onIndexChange={(i) => {
+                closeIndexRef.current = i;
+              }}
+            />
           </motion.div>
         )}
       </AnimatePresence>
